@@ -25,7 +25,8 @@ class AttendeeForm(ModelForm):
 class AbstractForm(ModelForm):
     class Meta:
         model = Abstract
-        fields = ['title',
+        fields = ['attendee',
+                  'title',
                   'author_list',
                   'funding_sources',
                   'publications',

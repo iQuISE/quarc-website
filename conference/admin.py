@@ -444,6 +444,7 @@ def remove_abstract_session_assignment(modeladmin, request, queryset):
 
 class AbstractAdmin(admin.ModelAdmin):
     list_filter = [AttendeeQuARCFilter, AcceptedFilter, DroppedFilter, AbstractSessionFilter]
+    readonly_fields = ('attendee',)
     actions = [download_abstracts, remove_abstract_session_assignment]
     form = AbstractForm
     list_display = ('attendee', 'title', 'research_area', 'research_group', abstract_session, 'abstract')
