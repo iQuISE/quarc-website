@@ -8,10 +8,12 @@ from django.template import Template, RequestContext
 from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils.html import format_html
+from django.contrib.admin import widgets
+from urllib.parse import urlencode
 from wsgiref.util import FileWrapper
 
 from conference.models import Attendee, Abstract, Session, SessionAbstract, AttendeeEmail
-from conference.forms import AbstractForm
+from conference.forms import AbstractAdminForm
 from conference.admin_filters import *
 from conference.utils import email_attendee
 
@@ -307,6 +309,24 @@ def bus_from_assigned(attendee):
     return len(Bus.objects.filter(latest=True, bus_from_assignment__isnull=False,
                                   attendee=attendee)) > 0
 
+class AbstractAddWidgetWrapper(widgets.RelatedFieldWidgetWrapper):
+    '''Special foreign key widget wrapper for passing attendee id to abstract form.'''
+
+    def __init__(self, *args, **kwargs):
+        self.attendee = kwargs.pop('attendee', None)
+        super().__init__(*args, **kwargs)
+
+    def __deepcopy__(self, memo):
+        obj = super().__deepcopy__(memo)
+        obj.attendee = self.attendee
+        return obj
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        if self.attendee is not None:
+            context['url_params'] += '&' + urlencode({'attendee': self.attendee.pk})
+        return context
+
 class AttendeeAdmin(admin.ModelAdmin):
     list_filter = [QuARCFilter, AttendeeAcceptedFilter, AttendeeDroppedFilter, 'status',
                    AttendeeLogisticsFilter, AttendeeAbstractSessionFilter]
@@ -380,6 +400,19 @@ class AttendeeAdmin(admin.ModelAdmin):
 
         return actions
 
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+        # Add attendee id to abstract add form url parameters via special widget
+        field = form.base_fields.get('authored_abstract')
+        if field is not None and obj is not None and obj.pk is not None:
+            wrapper = field.widget
+            field.widget = AbstractAddWidgetWrapper(wrapper.widget, wrapper.rel,
+                                                    wrapper.admin_site, attendee=obj,
+                                                    can_add_related=wrapper.can_add_related,
+                                                    can_change_related=wrapper.can_change_related,
+                                                    can_delete_related=wrapper.can_delete_related,
+                                                    can_view_related=wrapper.can_view_related)
+        return form
 admin.site.register(Attendee, AttendeeAdmin)
 
 @admin.action(description='Download abstracts')
@@ -444,9 +477,8 @@ def remove_abstract_session_assignment(modeladmin, request, queryset):
 
 class AbstractAdmin(admin.ModelAdmin):
     list_filter = [AttendeeQuARCFilter, AcceptedFilter, DroppedFilter, AbstractSessionFilter]
-    readonly_fields = ('attendee',)
     actions = [download_abstracts, remove_abstract_session_assignment]
-    form = AbstractForm
+    form = AbstractAdminForm
     list_display = ('attendee', 'title', 'research_area', 'research_group', abstract_session, 'abstract')
 
     def get_actions(self, request):
@@ -487,6 +519,24 @@ class AbstractAdmin(admin.ModelAdmin):
             actions[name] = (assign_session_gen(session), name, 'Add to {}'.format(session))
 
         return actions
+
+    def get_changeform_initial_data(self, request):
+        # Preselect the attendee of the abstract when available from request.
+        initial = super().get_changeform_initial_data(request)
+        if 'attendee' in initial:
+            attendee = Attendee.objects.filter(pk=initial['attendee']).first()
+            if attendee is not None:
+                initial['attendee'] = attendee.pk
+        return initial
+
+    def response_add(self, request, obj, post_url_continue=None):
+        # Associate abstract with attendee.
+        if 'attendee' in request.POST:
+            attendee = Attendee.objects.filter(pk=request.POST['attendee']).first()
+            if attendee is not None:
+                attendee.authored_abstract = obj
+                attendee.save()
+        return super().response_add(request, obj, post_url_continue)
 admin.site.register(Abstract, AbstractAdmin)
 
 class SessionAbstractInlineForm(forms.ModelForm):

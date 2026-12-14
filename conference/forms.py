@@ -25,8 +25,7 @@ class AttendeeForm(ModelForm):
 class AbstractForm(ModelForm):
     class Meta:
         model = Abstract
-        fields = ['attendee',
-                  'title',
+        fields = ['title',
                   'author_list',
                   'funding_sources',
                   'publications',
@@ -43,5 +42,10 @@ class AbstractForm(ModelForm):
                   'cqe_feature',
                   'resume',
                   'graduation_date']
+
+class AbstractAdminForm(ModelForm):
+    class Meta:
+        model = Abstract
+        fields = ['attendee'] + AbstractForm.Meta.fields
 
     abstract = CharField(widget=Textarea(attrs={'cols': 80, 'rows': 5}))
