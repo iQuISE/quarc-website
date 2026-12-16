@@ -33,4 +33,11 @@
     </div>
 </form>
 <p>Django text substitutions are possible in the body, but not the subject. The attendee data will be stored in an object called <code>attendee</code>.</p>
+<div>
+<p>Bulk emailing the following attendees:</p>
+<ul>
+{% for obj in queryset %}
+	<li>{{ obj.email }}</li>
+{% endfor %}
+</ul>
 {% endblock %}
