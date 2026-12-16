@@ -566,14 +566,8 @@
                         <a class="nav-link active" aria-current="page" href="{% url 'conference_home' conference.year %}">Home</a>
                     </li>
 					{% if conference.program_active %}
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="programDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            Program
-                        </a>
-                        <ul class="dropdown-menu" aria-labelledby="programDropdown">
-                            <li><a class="dropdown-item" href="{% url 'program' conference.year %}">Program</a></li>
-                            <li><a class="dropdown-item" href="{% url 'abstracts' conference.year %}">Abstract List</a></li>
-                        </ul>
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="{% url 'program' conference.year %}">Program</a>
                     </li>
 					{% endif %}
                     <li class="nav-item">
