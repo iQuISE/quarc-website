@@ -226,7 +226,9 @@ def abstracts(request, year):
                        .exclude(pk=a.abstract.attendee.pk))
             author_list += ['{} {}'.format(author.first_name, author.last_name)
                             for author in authors]
-            abstract_dicts.append({'pk': a.abstract.pk, 'title': a.abstract.title,
+            abstract_dicts.append({'pk': a.abstract.pk,
+                                   'number': a.number,
+                                   'title': a.abstract.title,
                                    'authors': author_list,
                                    'research_area': a.abstract.research_area})
         session_list.append({'name': session.name, 'abstracts': abstract_dicts})

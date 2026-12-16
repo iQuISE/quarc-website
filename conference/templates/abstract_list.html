@@ -10,6 +10,7 @@
     {% for abstract in session.abstracts %}
 	<div class="card">
         <span class="fs-6 text-dark mb-2 d-block">
+			<b>#{{ abstract.number }}</b>
             <a href="{% url 'abstract' conference.year abstract.pk %}" class="link-primary">{{ abstract.title }}</a>
         </span>
         <div class="text-muted mb-1"><strong>Author{% if abstract.authors|length > 1%}s{% endif %}:</strong> {{ abstract.authors|join:', ' }}</div>
