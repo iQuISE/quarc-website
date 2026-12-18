@@ -1,0 +1,48 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+<a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+&rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+&rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ module_name }}</a>
+&rsaquo; {% translate 'Email' %}
+</div>
+{% endblock %}
+
+{% block content %}
+<p>Please enter the email to send to the attendees in the selected sessions.</p>
+<form method="post">{% csrf_token %}
+    <div>
+		<label for="id_subject" class="form-label">Subject</label>
+		<input type="text" class="form-control" id="id_subject" name="subject" value="" required>
+	</div>
+    <div>
+		<label for="id_message" class="form-label">Message</label>
+	</div>
+    <div>
+		<textarea class="form-control" id="id_message" name="message" rows="15" cols="100" required>{% verbatim %}Dear {{attendee.first_name}} {{attendee.last_name}},
+
+Your poster has been assigned number {{number}} in session {{session}}.
+
+Best,
+QuARC Exec{% endverbatim %}</textarea>
+	</div>
+    <div>
+		{% for obj in queryset %}
+		<input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk }}">
+		{% endfor %}
+		<input type="hidden" name="action" value="email_session_assignments">
+		<input type="hidden" name="post" value="yes">
+		<input type="submit" value="Submit">
+    </div>
+</form>
+<p>Django text substitutions are possible in the body, but not the subject. The attendee data will be stored in an object called <code>attendee</code>. The session name is stored in <code>session</code> and the session entry number is stored in <code>number</code>.</p>
+<div>
+<p>Bulk emailing the following attendees:</p>
+<ul>
+	{% for obj in queryset %}
+	<li>{{ obj.abstract.attendee.email }} in session {{ obj.session }}</li>
+	{% endfor %}
+</ul>
+{% endblock %}

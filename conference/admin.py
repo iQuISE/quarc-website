@@ -108,7 +108,7 @@ def export_attendees_to_csv(modeladmin, request, queryset):
 @admin.action(description='Email attendees')
 def email_attendees(modeladmin, request, queryset):
     if 'post' in request.POST:
-        # Second call to this form, so we can now add the QSEC members
+        # Second call to this form, so we can now send.
         subject = request.POST['subject']
 
         email_template = Template(request.POST['message'])
@@ -577,10 +577,62 @@ class SessionAdmin(QuARCAdmin):
 
 admin.site.register(Session, SessionAdmin)
 
+@admin.action(description='Export assignments to CSV')
+def export_session_abstract_to_csv(modeladmin, request, queryset):
+    '''Export abstract session assignments to CSV.'''
+    filename = 'session_abstract_assignments'
+    response = HttpResponse(content_type='text/csv',
+                            headers={"Content-Disposition": f'attachment; filename="{filename}.csv"'})
+    writer = csv.writer(response)
+
+    fields = ['attendee_first_name', 'attendee_last_name',
+              'title', 'research_area', 'session', 'number']
+    header_row = [field for field in fields]
+    # Write header information
+    writer.writerow(header_row)
+    # Write data rows
+    for obj in queryset:
+        data_row = [obj.abstract.attendee.first_name,
+                    obj.abstract.attendee.last_name,
+                    obj.abstract.title,
+                    obj.abstract.research_area,
+                    obj.session,
+                    obj.number,
+                    ]
+        writer.writerow(data_row)
+
+    return response
+@admin.action(description='Email session assignments')
+def email_session_assignments(modeladmin, request, queryset):
+    if 'post' in request.POST:
+        # Second call to this form, so we can now send the email.
+        subject = request.POST['subject']
+
+        email_template = Template(request.POST['message'])
+
+        for session_abstract in queryset:
+            context = RequestContext(request, {'attendee': session_abstract.abstract.attendee,
+                                               'session': session_abstract.session,
+                                               'number': session_abstract.number})
+            message = email_template.render(context)
+
+            email_attendee(session_abstract.abstract.attendee, subject, message)
+
+        return None
+
+    context = {
+        **modeladmin.admin_site.each_context(request), 'title': f'Email session assignments',
+        'action_checkbox_name': admin.helpers.ACTION_CHECKBOX_NAME,
+        'queryset': queryset, 'module_name': modeladmin.opts.verbose_name_plural,
+        'opts': modeladmin.opts
+    }
+
+    return TemplateResponse(request, 'admin/email_attendees_session.html', context)
+
 class SessionAbstractAdmin(admin.ModelAdmin):
-    list_filter = [SessionQuARCFilter]
-    list_display = ('abstract__attendee', 'abstract', 'session', 'number',
-                    'abstract__research_area', 'abstract__abstract')
+    list_filter = [SessionQuARCFilter, 'session', 'abstract__research_area']
+    list_display = ('abstract__attendee', 'abstract__title', 'session', 'number',
+                    'abstract__research_area')
+    actions = [export_session_abstract_to_csv, email_session_assignments]
 
-# admin.site.register(SessionAbstract, SessionAbstractAdmin)
-
+admin.site.register(SessionAbstract, SessionAbstractAdmin)
