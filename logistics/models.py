@@ -172,6 +172,7 @@ class Dinner(LogisticsModel):
 
     def clean(self):
         if (self.dinner_option is not None
+            and self.dinner_option.quarc is not None
             and self.dinner_option.quarc != self.attendee.quarc):
             raise ValidationError('Dinner option QuARC does not match attendee QuARC')
         super().clean()
