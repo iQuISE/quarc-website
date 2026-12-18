@@ -368,9 +368,10 @@ class AttendeeAdmin(admin.ModelAdmin):
                         continue
                     while idx < 1000:
                         idx += 1
+                        assignment = SessionAbstract(session=session, abstract=abstract, number=idx)
                         try:
-                            SessionAbstract.objects.create(session=session,
-                                                           abstract=abstract, number=idx)
+                            assignment.full_clean()
+                            assignment.save()
                             break
                         except ValidationError:
                             continue
@@ -488,9 +489,10 @@ class AbstractAdmin(admin.ModelAdmin):
                 for abstract in queryset:
                     while idx < 1000:
                         idx += 1
+                        assignment = SessionAbstract(session=session, abstract=abstract, number=idx)
                         try:
-                            SessionAbstract.objects.create(session=session,
-                                                           abstract=abstract, number=idx)
+                            assignment.full_clean()
+                            assignment.save()
                             break
                         except ValidationError:
                             continue
